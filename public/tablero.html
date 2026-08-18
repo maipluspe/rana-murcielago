@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tablero — Rana vs Murciélago</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --night: #10121C; --night-deep:#070811;
+    --rana:#6FBF73; --bat:#6B4E9E; --moonlight:#E8C468;
+    --parchment:#EDE6D6; --parchment-dim:#B9B3A4; --line:rgba(232,196,104,0.16);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; min-height:100vh; background:var(--night-deep); color:var(--parchment);
+    font-family:'Inter',sans-serif; padding:36px 24px;
+  }
+  h1{ font-family:'Fraunces',serif; font-weight:600; text-align:center; margin:0 0 6px; font-size:28px;}
+  .sub{ text-align:center; color:var(--parchment-dim); font-size:13px; margin-bottom:30px; }
+  .grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:18px; max-width:1100px; margin:0 auto; }
+  .table-card{
+    border:1px solid var(--line); border-radius:16px; padding:22px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.035), rgba(255,255,255,0.01));
+  }
+  .table-card h2{ font-family:'Fraunces',serif; font-size:17px; margin:0 0 12px; color:var(--moonlight); font-weight:600;}
+  .row{ display:flex; justify-content:space-between; padding:8px 0; border-top:1px solid var(--line); font-size:14px; }
+  .row:first-of-type{ border-top:none; }
+  .score{ font-weight:700; }
+  .meta{ color:var(--parchment-dim); font-size:12px; margin-top:10px; }
+  .empty{ text-align:center; color:var(--parchment-dim); padding:40px 0; grid-column:1/-1; }
+  .capacity{ text-align:center; margin-bottom:20px; color:var(--parchment-dim); font-size:13px; }
+  .capacity b{ color:var(--moonlight); }
+  .waiting-badge{ text-align:center; font-size:13px; color:var(--parchment-dim); margin-bottom:10px; }
+</style>
+</head>
+<body>
+  <h1>Tablero de mesas — Rana vs Murciélago</h1>
+  <p class="sub">Dilema del Prisionero · Academia DECk</p>
+  <p class="capacity" id="capacity"></p>
+  <p class="waiting-badge" id="waiting-badge"></p>
+  <div class="grid" id="grid"><div class="empty">Sin mesas activas todavía…</div></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    socket.emit('subscribe_dashboard');
+    socket.on('dashboard_update', ({ rooms, waiting, capacity }) => {
+      document.getElementById('capacity').innerHTML = `Mesas en juego: <b>${capacity.used}/${capacity.max}</b>`;
+      document.getElementById('waiting-badge').textContent = waiting ? `En espera de rival: ${waiting}` : '';
+      const grid = document.getElementById('grid');
+      if(!rooms.length){ grid.innerHTML = '<div class="empty">Sin mesas activas todavía…</div>'; return; }
+      grid.innerHTML = rooms.map((r,i) => `
+        <div class="table-card">
+          <h2>Mesa ${i+1} · Set ${r.set}${r.finished ? ' (finalizado)' : ''}</h2>
+          ${r.players.map(p => `
+            <div class="row">
+              <span>${p.name}${p.hasChosen && !r.finished ? ' ✓' : ''}</span>
+              <span class="score">${p.totalScore}</span>
+            </div>`).join('')}
+          <div class="meta">Ronda ${r.round} / ${r.roundsPerSet}</div>
+        </div>
+      `).join('');
+    });
+  </script>
+</body>
+</html>
