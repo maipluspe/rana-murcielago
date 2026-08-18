@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Rana vs Murciélago — Dilema del Prisionero</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --night:       #10121C;
+    --night-deep:  #070811;
+    --rana:        #6FBF73;
+    --rana-dark:   #3E7A45;
+    --bat:         #6B4E9E;
+    --bat-dark:    #4A3572;
+    --moonlight:   #E8C468;
+    --parchment:   #EDE6D6;
+    --parchment-dim: #B9B3A4;
+    --clay:        #C1554B;
+    --moss:        #6E8F5C;
+    --line:        rgba(232,196,104,0.16);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(ellipse 900px 500px at 50% -10%, rgba(107,78,158,0.25), transparent 60%),
+      radial-gradient(ellipse 700px 400px at 90% 100%, rgba(169,118,75,0.14), transparent 60%),
+      var(--night-deep);
+    color:var(--parchment);
+    font-family:'Inter',sans-serif;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+  .stars{position:fixed; inset:0; pointer-events:none; opacity:0.5; z-index:0;}
+  .app{
+    position:relative; z-index:1;
+    width:100%; max-width:560px;
+  }
+  .brand{
+    text-align:center;
+    margin-bottom:28px;
+  }
+  .brand .eyebrow{
+    font-size:12px; letter-spacing:0.16em; text-transform:uppercase;
+    color:var(--moonlight); opacity:0.85; margin-bottom:6px;
+  }
+  .brand h1{
+    font-family:'Fraunces',serif; font-weight:600; font-size:clamp(28px,6vw,40px);
+    margin:0; line-height:1.05;
+  }
+  .brand h1 .vs{ color:var(--parchment-dim); font-style:italic; font-weight:400; font-size:0.6em; padding:0 6px;}
+  .brand h1 .rana{color:var(--rana);}
+  .brand h1 .murci{color:var(--bat);}
+  .card{
+    background:linear-gradient(180deg, rgba(255,255,255,0.035), rgba(255,255,255,0.01));
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:32px;
+    backdrop-filter:blur(6px);
+  }
+  .screen{ display:none; }
+  .screen.active{ display:block; }
+
+  label{ display:block; font-size:13px; color:var(--parchment-dim); margin-bottom:8px; }
+  input[type=text]{
+    width:100%; padding:14px 16px; border-radius:10px; border:1px solid var(--line);
+    background:rgba(0,0,0,0.25); color:var(--parchment); font-size:16px; font-family:'Inter',sans-serif;
+    outline:none; transition:border-color .2s;
+  }
+  input[type=text]:focus{ border-color:var(--moonlight); }
+  button{
+    font-family:'Inter',sans-serif; font-weight:600; font-size:15px; border:none; border-radius:10px;
+    cursor:pointer; transition:transform .12s ease, filter .12s ease;
+  }
+  button:active{ transform:scale(0.97); }
+  .btn-primary{
+    width:100%; margin-top:18px; padding:14px 16px;
+    background:var(--moonlight); color:var(--night-deep);
+  }
+  .btn-primary:hover{ filter:brightness(1.08); }
+  .btn-secondary{
+    padding:12px 18px; background:transparent; color:var(--parchment); border:1px solid var(--line);
+  }
+  .btn-secondary:hover{ border-color:var(--moonlight); }
+
+  .center-note{ text-align:center; color:var(--parchment-dim); font-size:14px; margin-top:14px; }
+
+  /* Waiting */
+  .pulse-wrap{ display:flex; justify-content:center; padding:18px 0; }
+  .pulse{
+    width:64px; height:64px; border-radius:50%;
+    border:2px solid var(--moonlight); opacity:0.7;
+    animation:pulse 1.6s ease-out infinite;
+  }
+  @keyframes pulse{
+    0%{ transform:scale(0.6); opacity:0.8; }
+    100%{ transform:scale(1.6); opacity:0; }
+  }
+
+  /* Game screen */
+  .scoreboard{
+    display:flex; justify-content:space-between; align-items:center; margin-bottom:22px;
+  }
+  .player-tag{ text-align:center; flex:1; }
+  .player-tag .name{ font-size:13px; color:var(--parchment-dim); margin-bottom:4px; }
+  .player-tag .score{ font-family:'Fraunces',serif; font-size:34px; font-weight:600; }
+  .vs-mid{ color:var(--parchment-dim); font-style:italic; font-size:13px; padding:0 10px; }
+  .round-meta{
+    text-align:center; font-size:12px; letter-spacing:0.1em; text-transform:uppercase;
+    color:var(--moonlight); margin-bottom:20px;
+  }
+
+  .choices{
+    display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:18px;
+  }
+  .choice-btn{
+    padding:22px 12px; border-radius:14px; border:1.5px solid var(--line);
+    background:rgba(0,0,0,0.2); color:var(--parchment);
+    display:flex; flex-direction:column; align-items:center; gap:10px;
+  }
+  .choice-btn svg{ width:40px; height:40px; }
+  .choice-btn .label{ font-family:'Fraunces',serif; font-size:17px; }
+  .choice-btn .sub{ font-size:11px; color:var(--parchment-dim); }
+  .choice-btn.rana:hover{ border-color:var(--rana); }
+  .choice-btn.murci:hover{ border-color:var(--bat); }
+  .choice-btn.selected.rana{ background:rgba(111,191,115,0.22); border-color:var(--rana); }
+  .choice-btn.selected.murci{ background:rgba(107,78,158,0.22); border-color:var(--bat); }
+  .choice-btn:disabled{ opacity:0.5; cursor:default; }
+
+  .wait-line{ text-align:center; color:var(--parchment-dim); font-size:13px; margin:6px 0 16px; }
+
+  .reveal{
+    display:none; text-align:center; padding:16px 0 6px;
+  }
+  .reveal.show{ display:block; }
+  .reveal .faceoff{ display:flex; justify-content:center; align-items:center; gap:18px; margin-bottom:10px; }
+  .reveal .who{ display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .reveal .who svg{ width:46px; height:46px; }
+  .reveal .who .pts{ font-family:'Fraunces',serif; font-size:20px; }
+  .reveal .who .pts.gain{ color:var(--moss); }
+  .reveal .who .pts.loss{ color:var(--clay); }
+
+  .history{ margin-top:22px; }
+  .history .h-title{
+    font-size:11px; letter-spacing:0.12em; text-transform:uppercase; color:var(--parchment-dim);
+    margin-bottom:10px;
+  }
+  .h-row{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:8px 0; border-top:1px solid var(--line); font-size:13px;
+  }
+  .h-row:first-child{ border-top:none; }
+  .h-tag{ display:inline-flex; align-items:center; gap:6px; }
+  .h-dot{ width:8px; height:8px; border-radius:50%; }
+  .h-dot.R{ background:var(--rana); }
+  .h-dot.M{ background:var(--bat); }
+
+  /* Set end */
+  .final-title{ font-family:'Fraunces',serif; font-size:26px; text-align:center; margin-bottom:6px; }
+  .final-sub{ text-align:center; color:var(--parchment-dim); font-size:14px; margin-bottom:22px; }
+  .final-scores{ display:flex; justify-content:center; gap:36px; margin-bottom:26px; }
+  .final-scores div{ text-align:center; }
+  .final-scores .n{ font-family:'Fraunces',serif; font-size:38px; }
+  .final-actions{ display:flex; gap:12px; }
+  .final-actions button{ flex:1; }
+
+  .footer-note{
+    text-align:center; margin-top:18px; font-size:12px; color:var(--parchment-dim);
+  }
+  .footer-note a{ color:var(--moonlight); text-decoration:none; }
+
+  @media (max-width:420px){
+    .card{ padding:22px; }
+    .choice-btn{ padding:16px 8px; }
+  }
+</style>
+</head>
+<body>
+<canvas class="stars" id="stars"></canvas>
+<div class="app">
+  <div class="brand">
+    <div class="eyebrow">Gestión de Conflictos · Dilema del Prisionero</div>
+    <h1><span class="rana">Rana</span><span class="vs">vs</span><span class="murci">Murciélago</span></h1>
+  </div>
+
+  <div class="card">
+
+    <!-- LOBBY -->
+    <section class="screen active" id="screen-lobby">
+      <label for="name-input">¿Cómo te llamás?</label>
+      <input type="text" id="name-input" placeholder="Tu nombre" maxlength="24" autocomplete="off" />
+      <button class="btn-primary" id="btn-join">Buscar partida</button>
+      <p class="center-note">Se juega 1 vs 1, en sets de 5 rondas. Hasta 3 mesas en simultáneo (6 personas).</p>
+    </section>
+
+    <!-- WAITING -->
+    <section class="screen" id="screen-waiting">
+      <div class="pulse-wrap"><div class="pulse"></div></div>
+      <p class="center-note" id="waiting-text">Esperando rival…</p>
+      <button class="btn-secondary" id="btn-cancel-wait" style="width:100%;margin-top:10px;">Cancelar</button>
+    </section>
+
+    <!-- LOBBY FULL -->
+    <section class="screen" id="screen-full">
+      <p class="center-note" id="full-text">Las 3 mesas están ocupadas. Esperá que termine una partida e intentá de nuevo.</p>
+      <button class="btn-primary" id="btn-retry-full">Reintentar</button>
+    </section>
+
+    <!-- GAME -->
+    <section class="screen" id="screen-game">
+      <div class="round-meta" id="round-meta">Set 1 · Ronda 1 / 5</div>
+      <div class="scoreboard">
+        <div class="player-tag"><div class="name" id="you-name">Vos</div><div class="score" id="you-score">0</div></div>
+        <div class="vs-mid">vs</div>
+        <div class="player-tag"><div class="name" id="opp-name">Rival</div><div class="score" id="opp-score">0</div></div>
+      </div>
+
+      <div class="choices" id="choices-wrap">
+        <button class="choice-btn rana" id="btn-rana">
+          <svg viewBox="0 0 48 48" fill="none">
+            <ellipse cx="24" cy="28" rx="13" ry="10" fill="currentColor" opacity="0.9"/>
+            <circle cx="15" cy="16" r="5.2" fill="currentColor"/>
+            <circle cx="33" cy="16" r="5.2" fill="currentColor"/>
+            <circle cx="15" cy="16" r="2.1" fill="#10121C"/>
+            <circle cx="33" cy="16" r="2.1" fill="#10121C"/>
+            <path d="M6 34 C 4 30, 6 26, 10 26" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M42 34 C 44 30, 42 26, 38 26" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M15 38 C 13 41, 9 42, 6 40" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M33 38 C 35 41, 39 42, 42 40" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+          <span class="label">Rana</span>
+          <span class="sub">cooperar</span>
+        </button>
+        <button class="choice-btn murci" id="btn-murci">
+          <svg viewBox="0 0 48 48" fill="none"><path d="M24 20 C 18 8, 6 8, 4 18 C 10 16, 16 18, 22 24 C 8 24, 4 32, 8 38 C 12 32, 18 28, 24 28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 20 C 30 8, 42 8, 44 18 C 38 16, 32 18, 26 24 C 40 24, 44 32, 40 38 C 36 32, 30 28, 24 28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="20" r="2" fill="currentColor"/></svg>
+          <span class="label">Murciélago</span>
+          <span class="sub">traicionar</span>
+        </button>
+      </div>
+      <p class="wait-line" id="wait-line" style="visibility:hidden;">Elegiste. Esperando al rival…</p>
+
+      <div class="reveal" id="reveal">
+        <div class="faceoff">
+          <div class="who" id="reveal-you"></div>
+          <div class="who" id="reveal-opp"></div>
+        </div>
+      </div>
+
+      <div class="history">
+        <div class="h-title">Historial de rondas</div>
+        <div id="history-list"></div>
+      </div>
+    </section>
+
+    <!-- SET END -->
+    <section class="screen" id="screen-end">
+      <div class="final-title" id="final-title">Fin del set</div>
+      <div class="final-sub" id="final-sub"></div>
+      <div class="final-scores" id="final-scores"></div>
+      <div class="final-actions">
+        <button class="btn-secondary" id="btn-leave">Salir</button>
+        <button class="btn-primary" id="btn-rematch" style="margin-top:0;">Jugar otro set</button>
+      </div>
+    </section>
+
+  </div>
+  <p class="footer-note">Basado en el Torneo de Axelrod (1984) · Material Academia DECk — Gestión de Stakeholders y Manejo de Conflictos</p>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket = io();
+
+const screens = ['lobby','waiting','full','game','end'];
+function show(id){
+  screens.forEach(s => document.getElementById('screen-'+s).classList.toggle('active', s===id));
+}
+
+// ---- Lobby ----
+const nameInput = document.getElementById('name-input');
+const savedName = localStorage.getItem('rvm-name');
+if(savedName) nameInput.value = savedName;
+
+document.getElementById('btn-join').addEventListener('click', joinLobby);
+nameInput.addEventListener('keydown', e => { if(e.key==='Enter') joinLobby(); });
+function joinLobby(){
+  const name = nameInput.value.trim();
+  localStorage.setItem('rvm-name', name);
+  socket.emit('join_lobby', { name });
+  show('waiting');
+}
+document.getElementById('btn-cancel-wait').addEventListener('click', () => {
+  socket.emit('leave_room');
+  show('lobby');
+});
+document.getElementById('btn-retry-full').addEventListener('click', joinLobby);
+
+socket.on('waiting_for_opponent', () => {
+  document.getElementById('waiting-text').textContent = 'Esperando rival…';
+  show('waiting');
+});
+socket.on('lobby_full', (data) => {
+  document.getElementById('full-text').textContent = (data && data.message) || 'Las mesas están ocupadas.';
+  show('full');
+});
+socket.on('opponent_left', () => {
+  alert('Tu rival se desconectó. Volvés al lobby.');
+  show('lobby');
+});
+
+let myName = '';
+socket.on('matched', ({ opponent }) => {
+  myName = nameInput.value.trim() || 'Vos';
+  document.getElementById('you-name').textContent = myName;
+  document.getElementById('opp-name').textContent = opponent;
+  show('game');
+});
+
+// ---- Game ----
+const btnRana = document.getElementById('btn-rana');
+const btnMurci = document.getElementById('btn-murci');
+const waitLine = document.getElementById('wait-line');
+const revealBox = document.getElementById('reveal');
+
+function chooseIcon(choice){
+  return choice === 'R' ? btnRana.querySelector('svg').outerHTML : btnMurci.querySelector('svg').outerHTML;
+}
+
+[btnRana, btnMurci].forEach(btn => {
+  btn.addEventListener('click', () => {
+    const choice = btn === btnRana ? 'R' : 'M';
+    socket.emit('make_choice', { choice });
+    btnRana.disabled = true; btnMurci.disabled = true;
+    btn.classList.add('selected');
+    waitLine.style.visibility = 'visible';
+  });
+});
+
+socket.on('room_state', (state) => {
+  document.getElementById('round-meta').textContent = `Set ${state.set} · Ronda ${state.round} / ${state.roundsPerSet}`;
+  document.getElementById('you-score').textContent = state.you.totalScore;
+  document.getElementById('opp-score').textContent = state.opponent ? state.opponent.totalScore : 0;
+  renderHistory(state.history);
+});
+
+socket.on('round_result', ({ round, you, opponent }) => {
+  revealBox.classList.add('show');
+  document.getElementById('reveal-you').innerHTML = `
+    ${chooseIcon(you.choice)}
+    <div class="pts ${you.gained >= opponent.gained ? 'gain':'loss'}">+${you.gained}</div>
+    <div style="font-size:11px;color:var(--parchment-dim)">Vos: ${you.choice==='R'?'Rana':'Murciélago'}</div>`;
+  document.getElementById('reveal-opp').innerHTML = `
+    ${chooseIcon(opponent.choice)}
+    <div class="pts ${opponent.gained >= you.gained ? 'gain':'loss'}">+${opponent.gained}</div>
+    <div style="font-size:11px;color:var(--parchment-dim)">Rival: ${opponent.choice==='R'?'Rana':'Murciélago'}</div>`;
+  document.getElementById('you-score').textContent = you.totalScore;
+  document.getElementById('opp-score').textContent = opponent.totalScore;
+
+  setTimeout(() => {
+    revealBox.classList.remove('show');
+    btnRana.disabled = false; btnMurci.disabled = false;
+    btnRana.classList.remove('selected'); btnMurci.classList.remove('selected');
+    waitLine.style.visibility = 'hidden';
+  }, 2200);
+});
+
+function renderHistory(history){
+  const list = document.getElementById('history-list');
+  if(!history || !history.length){ list.innerHTML = '<div class="wait-line" style="visibility:visible;">Todavía no hay rondas jugadas.</div>'; return; }
+  list.innerHTML = history.slice().reverse().map(h => {
+    const names = Object.keys(h.choices);
+    const rows = names.map(n => {
+      const c = h.choices[n];
+      return `<span class="h-tag"><span class="h-dot ${c}"></span>${n}: ${c==='R'?'Rana':'Murciélago'} (+${h.payoffs[n]})</span>`;
+    }).join(' &nbsp;·&nbsp; ');
+    return `<div class="h-row"><span>Ronda ${h.round}</span><span>${rows}</span></div>`;
+  }).join('');
+}
+
+// ---- Set end ----
+socket.on('set_end', ({ set, finalScores, winner }) => {
+  document.getElementById('final-title').textContent = winner ? `${winner} gana el set ${set}` : `Empate en el set ${set}`;
+  document.getElementById('final-sub').textContent = 'Dilema del Prisionero — 5 rondas jugadas';
+  document.getElementById('final-scores').innerHTML = finalScores.map(p =>
+    `<div><div class="n">${p.totalScore}</div><div style="color:var(--parchment-dim);font-size:13px;">${p.name}</div></div>`
+  ).join('');
+  show('end');
+});
+
+document.getElementById('btn-rematch').addEventListener('click', () => {
+  socket.emit('rematch');
+  show('game');
+  document.getElementById('history-list').innerHTML = '';
+});
+document.getElementById('btn-leave').addEventListener('click', () => {
+  socket.emit('leave_room');
+  show('lobby');
+});
+
+// ---- Starfield (decorativo, sutil) ----
+(function(){
+  const canvas = document.getElementById('stars');
+  const ctx = canvas.getContext('2d');
+  function resize(){ canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+  resize(); window.addEventListener('resize', resize);
+  const stars = Array.from({length: 90}, () => ({
+    x: Math.random()*canvas.width, y: Math.random()*canvas.height,
+    r: Math.random()*1.2+0.2, a: Math.random()*0.6+0.15, tw: Math.random()*0.02+0.005
+  }));
+  function frame(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    stars.forEach(s => {
+      s.a += s.tw; if(s.a > 0.8 || s.a < 0.1) s.tw *= -1;
+      ctx.beginPath();
+      ctx.fillStyle = `rgba(232,196,104,${Math.max(0,Math.min(0.8,s.a))})`;
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+      ctx.fill();
+    });
+    requestAnimationFrame(frame);
+  }
+  frame();
+})();
+</script>
+</body>
+</html>
